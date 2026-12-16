@@ -1,8 +1,8 @@
 {
-  "version": 3,
+  "version": 4,
   "file": "app.html",
-  "sha256": "e49bfe99d0e8b370b0707efe96f5c098e9e61c6bad4741c550fe3b74f0b8cf55",
+  "sha256": "c9021a3b6387fe82c2a9a003c6690e90095b1b656b35b37a70892bd07f6a6a3c",
   "minExe": "1.0.2",
-  "nota": "Montador: gradeado no meio do portão",
-  "em": "2026-12-16T11:00:30Z"
+  "nota": "Nome da chapa editável e botão Ajustar detalhes do desenho (inclui gradeado no meio) em todas as chapas",
+  "em": "2026-12-16T11:14:23Z"
 }

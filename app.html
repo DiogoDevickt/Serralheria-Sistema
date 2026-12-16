@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Orçamento de Portão – Serralheria</title>
-<meta name="srd-version" content="3">
+<meta name="srd-version" content="4">
 <meta name="claude:search" content="Sistema de orçamentos para serralheria, com painel de resumo, menu lateral e pedido em etapas. Monta orçamentos com vários itens (portões, grades, janelas, lixeira), adicionais com valor, observações, sinal e parcelas; desenha o modelo do portão, mostra o orçamento em tela cheia, gera PDF e controla produção e entregas. Parecido com um app de orçamento ou CRM de serralheria.">
 <script src="vendor/jspdf.umd.min.js"></script>
 <script src="desk-shim.js"></script>
@@ -346,7 +346,7 @@ button.ghost{border-color:transparent;background:none;color:var(--mute)}
     <select id="nMod" title="Depois de cadastrada, a chapa não poderá mudar de modelo"></select>
     <button class="b p" id="add" style="flex:0 0 auto">Adicionar</button>
   </div>
-  <div class="hint">Escolha o modelo do desenho <b>antes</b> de adicionar: depois de cadastrada, a chapa não muda mais de modelo (a foto, o valor por m² e o valor do social continuam editáveis). Toque na miniatura para trocar a foto.</div>
+  <div class="hint">Escolha o modelo do desenho <b>antes</b> de adicionar: depois de cadastrada, a chapa não troca mais de modelo. O nome, a foto, o valor por m², o valor do social e os detalhes do desenho (botão <b>Ajustar detalhes</b>) continuam editáveis. Toque na miniatura para trocar a foto.</div>
  </div>
 </section>
 
@@ -815,24 +815,26 @@ function reduce(file,max,cb){
 function lista(){
   $('lista').innerHTML=S.chapas.map(c=>`<div class="chapa" data-id="${c.id}">
    <div class="thumb" data-a="img">${(modelo(c)!=='liso'||!c.img)?thumbSVG(c):`<img src="${c.img}">`}</div>
-   <div><input value="${esc(c.nome)}" data-a="nome"${c.lk?' readonly title="Chapa cadastrada: o nome e o modelo não mudam mais" style="background:#f3f3f1"':''}>${c.lk?`<div class="hint" style="margin:6px 0 0">🔒 ${isC(modelo(c))?'Desenho montado por você':'Desenho: '+esc((MOD.find(m=>m[0]===modelo(c))||[0,modelo(c)])[1])}</div>`:`<select data-a="modelo" style="margin-top:6px;font-size:13px;padding:7px">${isC(modelo(c))?`<option value="${esc(modelo(c))}" selected>Desenho montado por você</option>`:''}${MOD.map(([k,n])=>`<option value="${k}"${modelo(c)===k?' selected':''}>Desenho: ${n}</option>`).join('')}</select><button class="b sm" data-a="mont" style="margin-top:6px">🛠 Montar desenho</button>`}<label style="margin:8px 0 0;display:block">Valor FIXO do portão social desta chapa (R$)<input inputmode="numeric" data-a="sfx" value="${sfx(c)?String(sfx(c)).replace('.',','):''}" placeholder="ex.: 900,00"></label></div>
+   <div><input value="${esc(c.nome)}" data-a="nome"${c.lk?' title="O nome pode ser editado quando você quiser"':''}>${c.lk?`<div class="hint" style="margin:6px 0 0">🔒 ${isC(modelo(c))?'Desenho montado por você':'Desenho: '+esc((MOD.find(m=>m[0]===modelo(c))||[0,modelo(c)])[1])}</div><button class="b sm" data-a="mont" style="margin-top:6px">🛠 Ajustar detalhes do desenho</button>`:`<select data-a="modelo" style="margin-top:6px;font-size:13px;padding:7px">${isC(modelo(c))?`<option value="${esc(modelo(c))}" selected>Desenho montado por você</option>`:''}${MOD.map(([k,n])=>`<option value="${k}"${modelo(c)===k?' selected':''}>Desenho: ${n}</option>`).join('')}</select><button class="b sm" data-a="mont" style="margin-top:6px">🛠 Montar desenho</button>`}<label style="margin:8px 0 0;display:block">Valor FIXO do portão social desta chapa (R$)<input inputmode="numeric" data-a="sfx" value="${sfx(c)?String(sfx(c)).replace('.',','):''}" placeholder="ex.: 900,00"></label></div>
    <div class="pr"><input value="${String(c.preco).replace('.',',')}" inputmode="decimal" data-a="preco" aria-label="R$ por m²"></div>
    <div class="ac"><button class="b d" data-a="del">Excluir</button></div></div>`).join('')||'<div class="hint">Nenhuma chapa cadastrada.</div>';
 }
 $('lista').addEventListener('change',e=>{
   const row=e.target.closest('.chapa');if(!row)return;const c=S.chapas.find(x=>x.id==row.dataset.id),a=e.target.dataset.a;
-  if(c.lk&&(a==='nome'||a==='modelo'))return;if(a==='nome')c.nome=e.target.value;if(a==='modelo')c.modelo=e.target.value;if(a==='preco')c.preco=num2(e.target.value);if(a==='sfx')c.socFixo=num2(e.target.value);
+  if(c.lk&&a==='modelo')return;if(a==='nome')c.nome=e.target.value;if(a==='modelo')c.modelo=e.target.value;if(a==='preco')c.preco=num2(e.target.value);if(a==='sfx')c.socFixo=num2(e.target.value);
   save();fillSel();if(a==='modelo')lista();
 });
 $('lista').addEventListener('click',async e=>{
   const row=e.target.closest('.chapa');if(!row)return;const c=S.chapas.find(x=>x.id==row.dataset.id),a=e.target.closest('[data-a]')?.dataset.a;
   if(a==='del'){if(await askConfirm('Excluir "'+c.nome+'"?')){S.chapas=S.chapas.filter(x=>x!==c);save();lista();fillSel()}}
-  if(a==='mont'){if(!c.lk)montador(c);return}
+  if(a==='mont'){montador(c);return}
   if(a==='img'){const f=document.createElement('input');f.type='file';f.accept='image/*';f.onchange=()=>f.files[0]&&reduce(f.files[0],220,d=>{c.img=d;saveImg('c'+c.id,d);save();lista();fillSel()});f.click()}
 });
 $('nMod').innerHTML='<option value="">Modelo: automático pelo nome</option>'+MOD.map(([k,n])=>`<option value="${k}">Desenho: ${n}</option>`).join('')+'<option value="__mont">🛠 Montar desenho próprio…</option>';
+/* ponto de partida do montador para chapas que usam um dos modelos prontos */
+function specFor(c){const m=modelo(c);if(isC(m))return parseC(m);const P={almofadado:{f:'almh',n:4},almhor:{f:'almh',n:3},almgrad:{f:'almh',n:3,gt:1},almgrad2:{f:'almh',n:3,gt:1,gb:1},almvert:{f:'almv',n:5,fr:1},lambri:{f:'lamb'},ondgrosso:{f:'ondg'},ondulado:{f:'ondg'},brise:{f:'bris'},navalhado:{f:'nava',gt:1},balaio:{f:'bala'},almcurva:{f:'almh',n:3},almband:{f:'almh',n:3,gt:1,ld:3},almdob:{f:'almh',n:4},rustico:{f:'lamb'},liso:{f:'liso'}};return Object.assign({},C0,P[m]||{})}
 function montador(c){
-  const cur=isC(modelo(c))?parseC(modelo(c)):Object.assign({},C0);
+  const cur=specFor(c);
   const FO=[['almh','Almofada horizontal'],['almv','Almofada vertical'],['lamb','Lambri ondulado (fino)'],['ondg','Ondulado largo'],['bris','Brise (frisos finos)'],['nava','Navalhado'],['bala','Balaio'],['liso','Liso']];
   const ov=document.createElement('div');ov.style.cssText='position:fixed;inset:0;z-index:9999;background:rgba(0,0,0,.55);display:flex;align-items:center;justify-content:center;padding:14px;overflow:auto';
   ov.innerHTML=`<div class="card" style="max-width:780px;width:100%;max-height:96vh;overflow:auto"><h2 style="margin:0 0 4px">Montar desenho</h2><div class="hint" style="margin:0 0 10px">${esc(c.nome)} · o desenho aparece ao lado enquanto você escolhe.</div>
