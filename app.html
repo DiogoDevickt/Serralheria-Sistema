@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Orçamento de Portão – Serralheria</title>
-<meta name="srd-version" content="5">
+<meta name="srd-version" content="6">
 <meta name="claude:search" content="Sistema de orçamentos para serralheria, com painel de resumo, menu lateral e pedido em etapas. Monta orçamentos com vários itens (portões, grades, janelas, lixeira), adicionais com valor, observações, sinal e parcelas; desenha o modelo do portão, mostra o orçamento em tela cheia, gera PDF e controla produção e entregas. Parecido com um app de orçamento ou CRM de serralheria.">
 <script src="vendor/jspdf.umd.min.js"></script>
 <script src="desk-shim.js"></script>
@@ -756,8 +756,8 @@ function renderGal(){
   if(!show){$('gal').innerHTML='';return}
   if(!S.chapas.length){$('gal').innerHTML='<div class="hint">Cadastre chapas em Chapas e valores.</div>';return}
   const th=c=>(modelo(c)!=='liso'||!c.img||tipo==='social')?thumbSVG(c,isBas(),tipo==='social'):`<img src="${c.img}">`,c=S.chapas[Math.max(0,$('chSel').selectedIndex)];
-  $('gal').innerHTML=`<div class="gsel"><div class="gt">${th(c)}</div><div class="gi"><b>${esc(c.nome)}</b><small>${tipo==='social'&&sfx(c)?R(sfx(c))+' (fixo)':R(c.preco)+'/m²'}</small></div><button type="button" class="b sm" id="gTog">${galOpen?'Fechar ▴':'Trocar modelo ▾'}</button></div>`+
-   (galOpen?`<div class="gpan"><input id="gFil" placeholder="Filtrar modelo…" autocomplete="off"><div class="ggrid">${S.chapas.map((c,i)=>`<div class="gc" data-i="${i}" data-n="${esc(c.nome.toLowerCase())}"><div class="gt">${th(c)}</div><b>${esc(c.nome)}</b>${tipo==='social'&&sfx(c)?R(sfx(c))+' (fixo)':R(c.preco)+'/m²'}</div>`).join('')}</div></div>`:'');
+  $('gal').innerHTML=`<div class="gsel"><div class="gt">${th(c)}</div><div class="gi"><b>${esc(c.nome)}</b><small>${tipo==='social'?(sfx(c)?R(sfx(c))+' (fixo)':'cadastre o valor fixo'):R(c.preco)+'/m²'}</small></div><button type="button" class="b sm" id="gTog">${galOpen?'Fechar ▴':'Trocar modelo ▾'}</button></div>`+
+   (galOpen?`<div class="gpan"><input id="gFil" placeholder="Filtrar modelo…" autocomplete="off"><div class="ggrid">${S.chapas.map((c,i)=>`<div class="gc" data-i="${i}" data-n="${esc(c.nome.toLowerCase())}"><div class="gt">${th(c)}</div><b>${esc(c.nome)}</b>${tipo==='social'?(sfx(c)?R(sfx(c))+' (fixo)':'cadastre o valor fixo'):R(c.preco)+'/m²'}</div>`).join('')}</div></div>`:'');
 }
 $('gal').onclick=e=>{if(e.target.closest('#gTog')){galOpen=!galOpen;renderGal();calc();return}
   const g=e.target.closest('.gc');if(!g)return;$('chSel').selectedIndex=+g.dataset.i;galOpen=false;renderGal();calc()};
@@ -779,8 +779,8 @@ function drawSVG(){
 function chapaSel(){return S.chapas[$('chSel').selectedIndex]}
 function calc(){
   const W=num2($('W').value),H=num2($('H').value),c=chapaSel(),ov=num2($('vItem').value),itT=ITENS.reduce((a,i)=>a+i.vc,0),adT=ADIC.reduce((a,i)=>a+i.v,0),ex=itT+adT;
-  const area=W*H,preco=c?c.preco:0,fixo=tipo==='social'&&sfx(c)>0&&!(ov>0),vc=ov>0?ov:fixo?sfx(c):area*preco;
-  $('tArea').textContent=M(area)+' m²';$('tM2').textContent=fixo?R(sfx(c))+' (fixo)':R(preco);
+  const area=W*H,preco=c?c.preco:0,fixo=tipo==='social'&&!(ov>0),vc=ov>0?ov:fixo?sfx(c):area*preco;
+  $('tArea').textContent=M(area)+' m²';$('tM2').textContent=fixo?(sfx(c)>0?R(sfx(c))+' (fixo)':'sem valor fixo'):R(preco);
   $('tChapa').textContent=R(vc);$('tIt').textContent=R(itT);$('tAd').textContent=R(adT);$('tTot').textContent=R(vc+ex);
   const sn=Math.min(num2($('sinal').value),vc+ex),rs=vc+ex-sn,np=pag==='pa'?(+$('parc').value||2):1;$('tSin').textContent=R(sn);$('tRes').textContent=R(rs);$('tPar').textContent=pag==='pa'&&rs>0?np+'x de '+R(rs/np):'–';
   document.querySelectorAll('#gal .gc').forEach((e,i)=>e.classList.toggle('on',i===$('chSel').selectedIndex));
@@ -799,7 +799,7 @@ $('aBas').onclick=()=>setAb('bas');$('aDes').onclick=()=>setAb('des');
 $('sEsq').onclick=()=>setSide('esq');$('sDir').onclick=()=>setSide('dir');
 function fillSel(){
   const cur=$('chSel').value;
-  $('chSel').innerHTML=S.chapas.map(c=>`<option value="${c.id}">${esc(c.nome)} – ${tipo==='social'&&sfx(c)?R(sfx(c))+' (fixo)':R(c.preco)+'/m²'}</option>`).join('');
+  $('chSel').innerHTML=S.chapas.map(c=>`<option value="${c.id}">${esc(c.nome)} – ${tipo==='social'?(sfx(c)?R(sfx(c))+' (fixo)':'cadastre o valor fixo'):R(c.preco)+'/m²'}</option>`).join('');
   if(S.chapas.some(c=>c.id==cur))$('chSel').value=cur;
   renderGal();calc();
 }

@@ -1,8 +1,8 @@
 {
-  "version": 5,
+  "version": 6,
   "file": "app.html",
-  "sha256": "ee57b82e1b0f66095b413c477dc4f04c503ea49a2d673aa5f3c9dfa03de10c0f",
+  "sha256": "83236d029b98179e00a17a94e6fd4e353dd7c9c60ff5fab2cf3a87884c73fc0c",
   "minExe": "1.0.2",
-  "nota": "Ajustar detalhes: o tipo do modelo fica fixo na chapa, só os detalhes mudam",
-  "em": "2026-12-16T11:19:54Z"
+  "nota": "Portão social: usa só o valor fixo, nunca soma o valor do m²",
+  "em": "2026-12-16T11:31:03Z"
 }
