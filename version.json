@@ -1,8 +1,8 @@
 {
-  "version": 2,
+  "version": 3,
   "file": "app.html",
-  "sha256": "e040539f54ecc2dbe37a32a6dc14ddc50b16969df67a308675e2b2b07c568a2d",
+  "sha256": "e49bfe99d0e8b370b0707efe96f5c098e9e61c6bad4741c550fe3b74f0b8cf55",
   "minExe": "1.0.2",
-  "nota": "Chapa cadastrada não muda mais de modelo (foto, valor por m² e valor do social continuam editáveis)",
-  "em": "2026-12-16T10:59:32Z"
+  "nota": "Montador: gradeado no meio do portão",
+  "em": "2026-12-16T11:00:30Z"
 }

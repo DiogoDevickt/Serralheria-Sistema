@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Orçamento de Portão – Serralheria</title>
-<meta name="srd-version" content="2">
+<meta name="srd-version" content="3">
 <meta name="claude:search" content="Sistema de orçamentos para serralheria, com painel de resumo, menu lateral e pedido em etapas. Monta orçamentos com vários itens (portões, grades, janelas, lixeira), adicionais com valor, observações, sinal e parcelas; desenha o modelo do portão, mostra o orçamento em tela cheia, gera PDF e controla produção e entregas. Parecido com um app de orçamento ou CRM de serralheria.">
 <script src="vendor/jspdf.umd.min.js"></script>
 <script src="desk-shim.js"></script>
@@ -564,23 +564,27 @@ const NOVOS={
 const sfx=c=>(c&&+c.socFixo>0)?+c.socFixo:0; /* valor FIXO do portão social desta chapa */
 const pv=(c,t)=>c?c.preco:0;
 const isC=m=>typeof m==='string'&&m.charAt(0)==='C'&&m.charAt(1)==='|';
-const C0={f:'almh',n:4,gt:0,gb:0,fr:0,ld:0};
+const C0={f:'almh',n:4,gt:0,gm:0,gb:0,fr:0,ld:0};
 function parseC(m){const o=Object.assign({},C0);String(m).slice(2).split(';').forEach(p=>{const k=p.split('=');if(k[0]&&k[1]!=null)o[k[0]]=isNaN(+k[1])?k[1]:+k[1]});return o}
 const buildC=o=>'C|'+Object.keys(C0).map(k=>k+'='+(o[k]==null?C0[k]:o[k])).join(';');
 function customG(x,y,w,h,Wm,Hm,left,mod){
   const c=parseC(mod),g=base0(x,y,w,h,Wm,Hm,left),{i,dw,s,u}=g,H=h-2*i,ty=y+i+H*0.13,by=y+h-i-H*0.13,gp=Math.max(1.2*u,1);
+  const bh=H*0.13,mc=y+h/2,bands=[];if(c.gt)bands.push([y+i,ty]);if(c.gm)bands.push([mc-bh/2,mc+bh/2]);if(c.gb)bands.push([by,y+h-i]);
+  const segs=[];let cur=y+i;bands.forEach(([p,q])=>{if(p-cur>1)segs.push([cur,p-1]);cur=q+1});if(y+h-i-cur>1)segs.push([cur,y+h-i]);
+  const big=segs.reduce((m,q)=>(!m||q[1]-q[0]>m[1]-m[0])?q:m,null);
   [[i,dw-i*0.5,true],[dw+i*0.5,w-i,false]].forEach(([a,b,soc])=>{
-    const y0=c.gt?ty+1:y+i,y1=c.gb?by-1:y+h-i,f=c.f;
-    if(c.gt)gradeado(g,a,b,y+i,ty);if(c.gb)gradeado(g,a,b,by,y+h-i);
-    if(f==='almh')panelsH(g,a,b,y0,y1,Math.max(1,c.n));
-    else if(f==='almv'){const nn=soc?(c.fr?2:1):Math.max(1,c.n),pw=(b-a)/nn;for(let k=0;k<nn;k++){const a1=a+pw*k+gp/2,b1=a+pw*(k+1)-gp/2;g.rc(a1,y0,b1,y1,'#5d6068',.7,BRD);g.rc(a1+i*0.5,y0+i*0.5,b1-i*0.5,y1-i*0.5,null,.4,'#74777f')}}
-    else if(f==='lamb'||f==='ondg'){const sp=f==='lamb'?Math.max(3*u,s*0.045):Math.max(7*u,s*0.12);let k=0;
-      for(let d=a;d<b-0.5;d+=sp,k++){const e=Math.min(d+sp,b);if(f==='lamb'){const q=k%2?'#2b2e33':'#42454c';g.rc(d,y0,e,y1,q,.3,q)}else{g.rc(d,y0,e,y1,'#2d3035',.4,'#1a1b1e');g.rc(d+(e-d)*0.2,y0,d+(e-d)*0.55,y1,'#5a5e66',.3,'#5a5e66')}}}
-    else if(f==='bris')gradeado(g,a,b,y0,y1);
-    else if(f==='nava'){const n=Math.max(4,Math.round((y1-y0)/(s*0.11))),p=(y1-y0)/n;for(let k=0;k<n;k++)g.rc(a,y0+p*k+0.4,b,y0+p*(k+1)-0.4,k%2?'#3a3d43':'#464950',.3,'#202225')}
-    else if(f==='bala'){g.rc(a,y0,b,y1,'#2b2e33',.5,BRD);weave(g,a+i*0.6,b-i*0.6,y0+i*0.6,y1-i*0.6,null)}
-    else g.rc(a,y0,b,y1,PAN,.6,BRD);
-    if(soc&&c.fr&&f!=='almv'){const m=(y0+y1)/2;g.rc(a,m-1,b,m+1,'#0c0d0f',.2,'#0c0d0f')}
+    const f=c.f;bands.forEach(([p,q])=>gradeado(g,a,b,p,q));
+    segs.forEach(([y0,y1])=>{
+      if(f==='almh')panelsH(g,a,b,y0,y1,Math.max(1,Math.round(c.n*(y1-y0)/H)));
+      else if(f==='almv'){const nn=soc?(c.fr?2:1):Math.max(1,c.n),pw=(b-a)/nn;for(let k=0;k<nn;k++){const a1=a+pw*k+gp/2,b1=a+pw*(k+1)-gp/2;g.rc(a1,y0,b1,y1,'#5d6068',.7,BRD);g.rc(a1+i*0.5,y0+i*0.5,b1-i*0.5,y1-i*0.5,null,.4,'#74777f')}}
+      else if(f==='lamb'||f==='ondg'){const sp=f==='lamb'?Math.max(3*u,s*0.045):Math.max(7*u,s*0.12);let k=0;
+        for(let d=a;d<b-0.5;d+=sp,k++){const e=Math.min(d+sp,b);if(f==='lamb'){const q=k%2?'#2b2e33':'#42454c';g.rc(d,y0,e,y1,q,.3,q)}else{g.rc(d,y0,e,y1,'#2d3035',.4,'#1a1b1e');g.rc(d+(e-d)*0.2,y0,d+(e-d)*0.55,y1,'#5a5e66',.3,'#5a5e66')}}}
+      else if(f==='bris')gradeado(g,a,b,y0,y1);
+      else if(f==='nava'){const n=Math.max(2,Math.round((y1-y0)/(s*0.11))),p=(y1-y0)/n;for(let k=0;k<n;k++)g.rc(a,y0+p*k+0.4,b,y0+p*(k+1)-0.4,k%2?'#3a3d43':'#464950',.3,'#202225')}
+      else if(f==='bala'){g.rc(a,y0,b,y1,'#2b2e33',.5,BRD);weave(g,a+i*0.6,b-i*0.6,y0+i*0.6,y1-i*0.6,null)}
+      else g.rc(a,y0,b,y1,PAN,.6,BRD);
+      if(soc&&c.fr&&f!=='almv'&&big&&y0===big[0]){const m=(y0+y1)/2;g.rc(a,m-1,b,m+1,'#0c0d0f',.2,'#0c0d0f')}
+    });
   });
   sepSoc(g);
   const a=dw+i*0.5,b=w-i,ya=y+i,yb=y+h-i;
@@ -836,12 +840,13 @@ function montador(c){
   <div style="flex:1 1 230px;min-width:0"><label>Tipo da folha</label><select id="mvF">${FO.map(([k,n])=>`<option value="${k}"${cur.f===k?' selected':''}>${n}</option>`).join('')}</select>
   <div id="mvNb"><label>Quantidade de divisões</label><input id="mvN" type="number" min="1" max="10" value="${cur.n}"></div>
   <label style="display:flex;gap:8px;align-items:center;margin-top:12px"><input type="checkbox" id="mvGt" style="width:auto"${cur.gt?' checked':''}> Gradeado em cima</label>
+  <label style="display:flex;gap:8px;align-items:center"><input type="checkbox" id="mvGm" style="width:auto"${cur.gm?' checked':''}> Gradeado no meio</label>
   <label style="display:flex;gap:8px;align-items:center"><input type="checkbox" id="mvGb" style="width:auto"${cur.gb?' checked':''}> Gradeado embaixo</label>
   <label style="display:flex;gap:8px;align-items:center"><input type="checkbox" id="mvFr" style="width:auto"${cur.fr?' checked':''}> Friso (divisão) no meio do social</label>
   <label>Losangos dourados</label><select id="mvL">${[0,1,2,3,4,5].map(n=>`<option value="${n}"${cur.ld===n?' selected':''}>${n===0?'Nenhum':n}</option>`).join('')}</select></div></div>
   <div class="row" style="margin-top:14px"><button class="b" id="mvX">Cancelar</button><button class="b p" id="mvOk">Salvar desenho</button></div></div>`;
   document.body.appendChild(ov);const g=id=>ov.querySelector('#'+id);
-  const spec=()=>({f:g('mvF').value,n:Math.max(1,Math.min(10,+g('mvN').value||1)),gt:g('mvGt').checked?1:0,gb:g('mvGb').checked?1:0,fr:g('mvFr').checked?1:0,ld:+g('mvL').value});
+  const spec=()=>({f:g('mvF').value,n:Math.max(1,Math.min(10,+g('mvN').value||1)),gt:g('mvGt').checked?1:0,gm:g('mvGm').checked?1:0,gb:g('mvGb').checked?1:0,fr:g('mvFr').checked?1:0,ld:+g('mvL').value});
   const draw=()=>{const o=spec(),m=buildC(o);g('mvNb').style.display=(o.f==='almh'||o.f==='almv')?'':'none';
     const b=box(3,2.2,320,240,10);g('mvP').innerHTML='<svg viewBox="0 0 320 240">'+opsSVG(gateOps((320-b.w)/2,(240-b.h)/2,b.w,b.h,3,2.2,'esq',m,true,false,false))+'</svg>';
     const q=box(0.9,2.1,110,240,10);g('mvS').innerHTML='<svg viewBox="0 0 110 240">'+opsSVG(gateOps((110-q.w)/2,(240-q.h)/2,q.w,q.h,0.9,2.1,'esq',m,true,false,true))+'</svg>'};
