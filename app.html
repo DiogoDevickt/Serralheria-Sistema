@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Orçamento de Portão – Serralheria</title>
-<meta name="srd-version" content="1">
+<meta name="srd-version" content="2">
 <meta name="claude:search" content="Sistema de orçamentos para serralheria, com painel de resumo, menu lateral e pedido em etapas. Monta orçamentos com vários itens (portões, grades, janelas, lixeira), adicionais com valor, observações, sinal e parcelas; desenha o modelo do portão, mostra o orçamento em tela cheia, gera PDF e controla produção e entregas. Parecido com um app de orçamento ou CRM de serralheria.">
 <script src="vendor/jspdf.umd.min.js"></script>
 <script src="desk-shim.js"></script>
@@ -343,9 +343,10 @@ button.ghost{border-color:transparent;background:none;color:var(--mute)}
   <div class="row" style="margin-top:14px">
     <input id="nNome" placeholder="Nome da chapa (ex: Lisa #18)">
     <input id="nPreco" inputmode="decimal" placeholder="R$ por m²">
+    <select id="nMod" title="Depois de cadastrada, a chapa não poderá mudar de modelo"></select>
     <button class="b p" id="add" style="flex:0 0 auto">Adicionar</button>
   </div>
-  <div class="hint">Toque na miniatura para escolher a imagem de cada chapa. Os valores editados são salvos automaticamente neste navegador.</div>
+  <div class="hint">Escolha o modelo do desenho <b>antes</b> de adicionar: depois de cadastrada, a chapa não muda mais de modelo (a foto, o valor por m² e o valor do social continuam editáveis). Toque na miniatura para trocar a foto.</div>
  </div>
 </section>
 
@@ -401,7 +402,7 @@ let S={cfg:{nome:'',tel:'',end:'',obs:'Validade do orçamento: 7 dias.',logo:''}
 try{const r=localStorage.getItem(K);if(r)S=Object.assign(S,JSON.parse(r))}catch(e){}
 if(!S.mig1){S.chapas.unshift({id:100,nome:'Almofadado com social raiado',preco:600,img:'',modelo:'almofadado'});S.next=Math.max(S.next,101);S.mig1=1;save()}
 function save(){try{localStorage.setItem(K,JSON.stringify(S))}catch(e){}
-  if(db){const t=stripS();db.doc('config/main').set(JSON.parse(JSON.stringify({chapas:t.chapas,cfg:t.cfg,next:S.next,users:S.users,mig2:S.mig2||0,mig3:S.mig3||0}))).catch(()=>{$('dbSt').textContent='⚠ Não foi possível salvar no banco'})}}
+  if(db){const t=stripS();db.doc('config/main').set(JSON.parse(JSON.stringify({chapas:t.chapas,cfg:t.cfg,next:S.next,users:S.users,mig2:S.mig2||0,mig3:S.mig3||0,mig4:S.mig4||0}))).catch(()=>{$('dbSt').textContent='⚠ Não foi possível salvar no banco'})}}
 let IM={};
 const stripS=()=>({chapas:S.chapas.map(c=>Object.assign({},c,{img:''})),cfg:Object.assign({},S.cfg,{logo:''})});
 function saveImg(k,img){IM[k]=img;if(db)db.doc('imgs/'+k).set({img}).catch(()=>{$('dbSt').textContent='⚠ Imagem grande demais para salvar'})}
@@ -423,8 +424,9 @@ function fixIds(){const seen=new Set();let ch=0;
   S.chapas.forEach(c=>{if(c.id==null||c.id===''||!Number.isFinite(+c.id)||seen.has(+c.id)){c.id=S.next++;ch=1}seen.add(+c.id)});
   return ch}
 function ens3(){if(S.mig3)return 0;NEWM3.forEach(([nome,mo])=>{if(!S.chapas.some(c=>modelo(c)===mo))S.chapas.push({id:S.next++,nome,preco:600,img:'',modelo:mo})});S.mig3=1;return 1}
+function ens4(){if(S.mig4)return 0;S.chapas.forEach(c=>{if(!c.lk){c.modelo=modelo(c);c.lk=1}});S.mig4=1;return 1}
 function ens(){if(S.mig2)return 0;NEWM.forEach(([nome,mo])=>{if(!S.chapas.some(c=>modelo(c)===mo))S.chapas.push({id:S.next++,nome,preco:600,img:'',modelo:mo})});S.mig2=1;return 1}
-{const fx=fixIds(),e2=ens(),e3=ens3();(e2||e3||fx)&&save()}
+{const fx=fixIds(),e2=ens(),e3=ens3(),e4=ens4();(e2||e3||e4||fx)&&save()}
 let galOpen=false,abPick=false,side='esq',tipo='portao',ab='bas',pag='av',QD=null,ITENS=[],ADIC=[];
 const TL={portao:'Portão',grade:'Grade',janela:'Janela',social:'Portão social',lixeira:'Lixeira',outro:'Outro item'};
 const tlab=(t,a)=>t==='portao'?'Portão '+(a==='des'?'deslizante':'basculante'):(TL[t]||'Portão social');
@@ -809,21 +811,22 @@ function reduce(file,max,cb){
 function lista(){
   $('lista').innerHTML=S.chapas.map(c=>`<div class="chapa" data-id="${c.id}">
    <div class="thumb" data-a="img">${(modelo(c)!=='liso'||!c.img)?thumbSVG(c):`<img src="${c.img}">`}</div>
-   <div><input value="${esc(c.nome)}" data-a="nome"><select data-a="modelo" style="margin-top:6px;font-size:13px;padding:7px">${isC(modelo(c))?`<option value="${esc(modelo(c))}" selected>Desenho montado por você</option>`:''}${MOD.map(([k,n])=>`<option value="${k}"${modelo(c)===k?' selected':''}>Desenho: ${n}</option>`).join('')}</select><button class="b sm" data-a="mont" style="margin-top:6px">🛠 Montar desenho</button><label style="margin:8px 0 0;display:block">Valor FIXO do portão social desta chapa (R$)<input inputmode="numeric" data-a="sfx" value="${sfx(c)?String(sfx(c)).replace('.',','):''}" placeholder="ex.: 900,00"></label></div>
+   <div><input value="${esc(c.nome)}" data-a="nome"${c.lk?' readonly title="Chapa cadastrada: o nome e o modelo não mudam mais" style="background:#f3f3f1"':''}>${c.lk?`<div class="hint" style="margin:6px 0 0">🔒 ${isC(modelo(c))?'Desenho montado por você':'Desenho: '+esc((MOD.find(m=>m[0]===modelo(c))||[0,modelo(c)])[1])}</div>`:`<select data-a="modelo" style="margin-top:6px;font-size:13px;padding:7px">${isC(modelo(c))?`<option value="${esc(modelo(c))}" selected>Desenho montado por você</option>`:''}${MOD.map(([k,n])=>`<option value="${k}"${modelo(c)===k?' selected':''}>Desenho: ${n}</option>`).join('')}</select><button class="b sm" data-a="mont" style="margin-top:6px">🛠 Montar desenho</button>`}<label style="margin:8px 0 0;display:block">Valor FIXO do portão social desta chapa (R$)<input inputmode="numeric" data-a="sfx" value="${sfx(c)?String(sfx(c)).replace('.',','):''}" placeholder="ex.: 900,00"></label></div>
    <div class="pr"><input value="${String(c.preco).replace('.',',')}" inputmode="decimal" data-a="preco" aria-label="R$ por m²"></div>
    <div class="ac"><button class="b d" data-a="del">Excluir</button></div></div>`).join('')||'<div class="hint">Nenhuma chapa cadastrada.</div>';
 }
 $('lista').addEventListener('change',e=>{
   const row=e.target.closest('.chapa');if(!row)return;const c=S.chapas.find(x=>x.id==row.dataset.id),a=e.target.dataset.a;
-  if(a==='nome')c.nome=e.target.value;if(a==='modelo')c.modelo=e.target.value;if(a==='preco')c.preco=num2(e.target.value);if(a==='sfx')c.socFixo=num2(e.target.value);
+  if(c.lk&&(a==='nome'||a==='modelo'))return;if(a==='nome')c.nome=e.target.value;if(a==='modelo')c.modelo=e.target.value;if(a==='preco')c.preco=num2(e.target.value);if(a==='sfx')c.socFixo=num2(e.target.value);
   save();fillSel();if(a==='modelo')lista();
 });
 $('lista').addEventListener('click',async e=>{
   const row=e.target.closest('.chapa');if(!row)return;const c=S.chapas.find(x=>x.id==row.dataset.id),a=e.target.closest('[data-a]')?.dataset.a;
   if(a==='del'){if(await askConfirm('Excluir "'+c.nome+'"?')){S.chapas=S.chapas.filter(x=>x!==c);save();lista();fillSel()}}
-  if(a==='mont'){montador(c);return}
+  if(a==='mont'){if(!c.lk)montador(c);return}
   if(a==='img'){const f=document.createElement('input');f.type='file';f.accept='image/*';f.onchange=()=>f.files[0]&&reduce(f.files[0],220,d=>{c.img=d;saveImg('c'+c.id,d);save();lista();fillSel()});f.click()}
 });
+$('nMod').innerHTML='<option value="">Modelo: automático pelo nome</option>'+MOD.map(([k,n])=>`<option value="${k}">Desenho: ${n}</option>`).join('')+'<option value="__mont">🛠 Montar desenho próprio…</option>';
 function montador(c){
   const cur=isC(modelo(c))?parseC(modelo(c)):Object.assign({},C0);
   const FO=[['almh','Almofada horizontal'],['almv','Almofada vertical'],['lamb','Lambri ondulado (fino)'],['ondg','Ondulado largo'],['bris','Brise (frisos finos)'],['nava','Navalhado'],['bala','Balaio'],['liso','Liso']];
@@ -844,12 +847,15 @@ function montador(c){
     const q=box(0.9,2.1,110,240,10);g('mvS').innerHTML='<svg viewBox="0 0 110 240">'+opsSVG(gateOps((110-q.w)/2,(240-q.h)/2,q.w,q.h,0.9,2.1,'esq',m,true,false,true))+'</svg>'};
   ov.addEventListener('input',draw);ov.addEventListener('change',draw);draw();
   g('mvX').onclick=()=>ov.remove();
-  g('mvOk').onclick=()=>{c.modelo=buildC(spec());save();lista();fillSel();renderGal();ov.remove();toast('Desenho salvo na chapa.','ok')};
+  g('mvOk').onclick=()=>{c.modelo=buildC(spec());c.lk=1;save();lista();fillSel();renderGal();ov.remove();toast('Desenho salvo na chapa.','ok')};
 }
 $('add').onclick=()=>{
   const n=$('nNome').value.trim();if(!n)return;
-  S.chapas.push({id:S.next++,nome:n,preco:num2($('nPreco').value),img:''});
-  $('nNome').value='';$('nPreco').value='';save();lista();fillSel();
+  const mv=$('nMod').value,c={id:S.next++,nome:n,preco:num2($('nPreco').value),img:''};
+  if(mv==='__mont'){c.modelo='';c.lk=0}else{if(mv)c.modelo=mv;c.modelo=modelo(c);c.lk=1}
+  S.chapas.push(c);
+  $('nNome').value='';$('nPreco').value='';$('nMod').value='';save();lista();fillSel();
+  if(mv==='__mont')montador(c);
 };
 
 /* config */
@@ -1072,7 +1078,7 @@ $('entl').addEventListener('change',async e=>{
   try{await updOrc(r.dataset.id,{[f]:f==='entregue'?e.target.checked:e.target.value})}catch(err){info('Não foi possível gravar: '+(err.message||'sem permissão'))}
 });
 $('bkpJ').onclick=async()=>{
-  const t=stripS(),pack={app:'serralheria-dos-reis',versao:1,em:new Date().toISOString(),orcamentos:O.map(o=>Object.assign({},o)),config:{chapas:t.chapas,cfg:t.cfg,next:S.next,users:S.users,mig2:S.mig2||0,mig3:S.mig3||0},imgs:IM};
+  const t=stripS(),pack={app:'serralheria-dos-reis',versao:1,em:new Date().toISOString(),orcamentos:O.map(o=>Object.assign({},o)),config:{chapas:t.chapas,cfg:t.cfg,next:S.next,users:S.users,mig2:S.mig2||0,mig3:S.mig3||0,mig4:S.mig4||0},imgs:IM};
   try{const dl=await claude.use('downloads');if(!dl){$('bkpMsg').textContent='Download indisponível aqui.';return}
     await dl.save({filename:'backup-completo-'+new Date().toISOString().slice(0,10)+'.json',data:JSON.stringify(pack)});$('bkpMsg').textContent='Backup completo salvo ('+pack.orcamentos.length+' orçamentos).'}
   catch(err){$('bkpMsg').textContent=(err&&err.code==='declined')?'Cancelado.':'Não foi possível salvar o backup.'}
@@ -1097,7 +1103,7 @@ $('bkp').onclick=async()=>{
       if(d.cfg&&d.cfg.logo){leg=true;if(!IM.logo)saveImg('logo',d.cfg.logo)}
       const t0=stripS();
       if(!leg&&JSON.stringify([d.chapas,d.cfg,d.users])===JSON.stringify([t0.chapas,t0.cfg,S.users])||(a&&/INPUT|SELECT/.test(a.tagName)&&a.closest('#lista,#cfg')))return;
-      if(Array.isArray(d.chapas)&&d.chapas.length)S.chapas=d.chapas.filter(Boolean);S.cfg=d.cfg||S.cfg;S.users=d.users||S.users;S.next=Math.max(S.next,d.next||0);S.mig2=d.mig2||0;S.mig3=d.mig3||0;applyImgs();const fx=fixIds(),e2=ens(),e3=ens3();if(e2||e3||fx||leg)save();cfgUI();lista();fillSel();ulist();if(!d.users)save();
+      if(Array.isArray(d.chapas)&&d.chapas.length)S.chapas=d.chapas.filter(Boolean);S.cfg=d.cfg||S.cfg;S.users=d.users||S.users;S.next=Math.max(S.next,d.next||0);S.mig2=d.mig2||0;S.mig3=d.mig3||0;S.mig4=d.mig4||0;applyImgs();const fx=fixIds(),e2=ens(),e3=ens3(),e4=ens4();if(e2||e3||e4||fx||leg)save();cfgUI();lista();fillSel();ulist();if(!d.users)save();
     },()=>{});
   }
 })();

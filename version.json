@@ -1,8 +1,8 @@
 {
-  "version": 1,
+  "version": 2,
   "file": "app.html",
-  "sha256": "eccd571fee75d02c721003692242a07f3a04c42d10053b0fb4b193a3cf1dc11c",
+  "sha256": "e040539f54ecc2dbe37a32a6dc14ddc50b16969df67a308675e2b2b07c568a2d",
   "minExe": "1.0.2",
-  "nota": "Primeira versão com atualização automática",
-  "em": "2026-12-16T01:34:50Z"
+  "nota": "Chapa cadastrada não muda mais de modelo (foto, valor por m² e valor do social continuam editáveis)",
+  "em": "2026-12-16T10:59:32Z"
 }
