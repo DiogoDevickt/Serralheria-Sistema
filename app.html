@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Orçamento de Portão – Serralheria</title>
-<meta name="srd-version" content="6">
+<meta name="srd-version" content="7">
 <meta name="claude:search" content="Sistema de orçamentos para serralheria, com painel de resumo, menu lateral e pedido em etapas. Monta orçamentos com vários itens (portões, grades, janelas, lixeira), adicionais com valor, observações, sinal e parcelas; desenha o modelo do portão, mostra o orçamento em tela cheia, gera PDF e controla produção e entregas. Parecido com um app de orçamento ou CRM de serralheria.">
 <script src="vendor/jspdf.umd.min.js"></script>
 <script src="desk-shim.js"></script>
@@ -561,6 +561,7 @@ const NOVOS={
    socHandle(g);return g.o}
 };
 /* ===== desenho montado pelo próprio usuário (chapa com modelo "C|...") ===== */
+const cem=v=>v>0?Math.ceil(Math.round(v*100)/10000)*100:0; /* arredonda sempre pra CENTENA de cima (2349 → 2400; 500 fica 500) */
 const sfx=c=>(c&&+c.socFixo>0)?+c.socFixo:0; /* valor FIXO do portão social desta chapa */
 const pv=(c,t)=>c?c.preco:0;
 const isC=m=>typeof m==='string'&&m.charAt(0)==='C'&&m.charAt(1)==='|';
@@ -779,7 +780,7 @@ function drawSVG(){
 function chapaSel(){return S.chapas[$('chSel').selectedIndex]}
 function calc(){
   const W=num2($('W').value),H=num2($('H').value),c=chapaSel(),ov=num2($('vItem').value),itT=ITENS.reduce((a,i)=>a+i.vc,0),adT=ADIC.reduce((a,i)=>a+i.v,0),ex=itT+adT;
-  const area=W*H,preco=c?c.preco:0,fixo=tipo==='social'&&!(ov>0),vc=ov>0?ov:fixo?sfx(c):area*preco;
+  const area=W*H,preco=c?c.preco:0,fixo=tipo==='social'&&!(ov>0),vc=ov>0?ov:fixo?sfx(c):cem(area*preco);
   $('tArea').textContent=M(area)+' m²';$('tM2').textContent=fixo?(sfx(c)>0?R(sfx(c))+' (fixo)':'sem valor fixo'):R(preco);
   $('tChapa').textContent=R(vc);$('tIt').textContent=R(itT);$('tAd').textContent=R(adT);$('tTot').textContent=R(vc+ex);
   const sn=Math.min(num2($('sinal').value),vc+ex),rs=vc+ex-sn,np=pag==='pa'?(+$('parc').value||2):1;$('tSin').textContent=R(sn);$('tRes').textContent=R(rs);$('tPar').textContent=pag==='pa'&&rs>0?np+'x de '+R(rs/np):'–';

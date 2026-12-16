@@ -1,8 +1,8 @@
 {
-  "version": 6,
+  "version": 7,
   "file": "app.html",
-  "sha256": "83236d029b98179e00a17a94e6fd4e353dd7c9c60ff5fab2cf3a87884c73fc0c",
+  "sha256": "97c153a550904b7c712b9c0be2026dac2231b6fcb97a5819970925a2663da058",
   "minExe": "1.0.2",
-  "nota": "Portão social: usa só o valor fixo, nunca soma o valor do m²",
-  "em": "2026-12-16T11:31:03Z"
+  "nota": "Valor do portão por m² arredonda sempre para a centena de cima",
+  "em": "2026-12-16T12:41:47Z"
 }
