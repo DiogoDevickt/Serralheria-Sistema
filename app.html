@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Orçamento de Portão – Serralheria</title>
-<meta name="srd-version" content="4">
+<meta name="srd-version" content="5">
 <meta name="claude:search" content="Sistema de orçamentos para serralheria, com painel de resumo, menu lateral e pedido em etapas. Monta orçamentos com vários itens (portões, grades, janelas, lixeira), adicionais com valor, observações, sinal e parcelas; desenha o modelo do portão, mostra o orçamento em tela cheia, gera PDF e controla produção e entregas. Parecido com um app de orçamento ou CRM de serralheria.">
 <script src="vendor/jspdf.umd.min.js"></script>
 <script src="desk-shim.js"></script>
@@ -839,7 +839,7 @@ function montador(c){
   const ov=document.createElement('div');ov.style.cssText='position:fixed;inset:0;z-index:9999;background:rgba(0,0,0,.55);display:flex;align-items:center;justify-content:center;padding:14px;overflow:auto';
   ov.innerHTML=`<div class="card" style="max-width:780px;width:100%;max-height:96vh;overflow:auto"><h2 style="margin:0 0 4px">Montar desenho</h2><div class="hint" style="margin:0 0 10px">${esc(c.nome)} · o desenho aparece ao lado enquanto você escolhe.</div>
   <div style="display:flex;gap:14px;flex-wrap:wrap"><div style="flex:1 1 300px;min-width:0"><div style="display:flex;gap:8px;align-items:flex-end"><div id="mvP" style="flex:3;min-width:0;background:#fff;border:1px solid #ddd;border-radius:8px"></div><div id="mvS" style="flex:1;min-width:0;background:#fff;border:1px solid #ddd;border-radius:8px"></div></div>${c.img?`<div class="hint" style="margin:8px 0 2px">Foto de referência</div><img src="${c.img}" style="max-height:150px;border-radius:6px">`:''}</div>
-  <div style="flex:1 1 230px;min-width:0"><label>Tipo da folha</label><select id="mvF">${FO.map(([k,n])=>`<option value="${k}"${cur.f===k?' selected':''}>${n}</option>`).join('')}</select>
+  <div style="flex:1 1 230px;min-width:0">${c.lk?`<div class="hint" style="margin:0 0 6px">Modelo desta chapa: <b>${esc((FO.find(q=>q[0]===cur.f)||[0,cur.f])[1])}</b> 🔒<br>Aqui você ajusta só os detalhes deste portão. Para outro modelo, cadastre uma chapa nova.</div><input type="hidden" id="mvF" value="${cur.f}">`:`<label>Tipo da folha</label><select id="mvF">${FO.map(([k,n])=>`<option value="${k}"${cur.f===k?' selected':''}>${n}</option>`).join('')}</select>`}
   <div id="mvNb"><label>Quantidade de divisões</label><input id="mvN" type="number" min="1" max="10" value="${cur.n}"></div>
   <label style="display:flex;gap:8px;align-items:center;margin-top:12px"><input type="checkbox" id="mvGt" style="width:auto"${cur.gt?' checked':''}> Gradeado em cima</label>
   <label style="display:flex;gap:8px;align-items:center"><input type="checkbox" id="mvGm" style="width:auto"${cur.gm?' checked':''}> Gradeado no meio</label>

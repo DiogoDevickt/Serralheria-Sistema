@@ -1,8 +1,8 @@
 {
-  "version": 4,
+  "version": 5,
   "file": "app.html",
-  "sha256": "c9021a3b6387fe82c2a9a003c6690e90095b1b656b35b37a70892bd07f6a6a3c",
+  "sha256": "ee57b82e1b0f66095b413c477dc4f04c503ea49a2d673aa5f3c9dfa03de10c0f",
   "minExe": "1.0.2",
-  "nota": "Nome da chapa editável e botão Ajustar detalhes do desenho (inclui gradeado no meio) em todas as chapas",
-  "em": "2026-12-16T11:14:23Z"
+  "nota": "Ajustar detalhes: o tipo do modelo fica fixo na chapa, só os detalhes mudam",
+  "em": "2026-12-16T11:19:54Z"
 }
