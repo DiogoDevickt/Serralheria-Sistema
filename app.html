@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Orçamento de Portão – Serralheria</title>
-<meta name="srd-version" content="7">
+<meta name="srd-version" content="8">
 <meta name="claude:search" content="Sistema de orçamentos para serralheria, com painel de resumo, menu lateral e pedido em etapas. Monta orçamentos com vários itens (portões, grades, janelas, lixeira), adicionais com valor, observações, sinal e parcelas; desenha o modelo do portão, mostra o orçamento em tela cheia, gera PDF e controla produção e entregas. Parecido com um app de orçamento ou CRM de serralheria.">
 <script src="vendor/jspdf.umd.min.js"></script>
 <script src="desk-shim.js"></script>
@@ -877,9 +877,8 @@ $('cLogo').onchange=e=>{const f=e.target.files[0];if(!f)return;
   reduce(f,500,d=>{S.cfg.logo=d;saveImg('logo',d);save();cfgUI();$('cfgMsg').textContent='Logo atualizada.'})};
 
 /* PDF */
-$('pdf').onclick=async()=>{
-  const msg=$('pdfMsg');msg.textContent='';
-  flushAd();const d=calc(),P=pedForm(d);
+const dBR=iso=>String(iso||'').split('-').reverse().join('/');
+async function gerarPdf(P,msg){
   if(!P.itens.length&&!P.adics.length){msg.textContent='Adicione ao menos um item ao pedido.';return}
   if(!window.jspdf){msg.textContent='Biblioteca de PDF não carregou. Verifique a conexão.';return}
   const doc=new window.jspdf.jsPDF({unit:'mm',format:'a4'});
@@ -892,12 +891,14 @@ $('pdf').onclick=async()=>{
   doc.setFont('helvetica','normal');doc.setFontSize(9.5);doc.setTextColor(232,194,90);
   doc.text([S.cfg.tel,S.cfg.end].filter(Boolean).join('  |  '),tx,22);
   doc.setTextColor(29,31,35);doc.setFont('helvetica','bold');doc.setFontSize(15);
-  doc.text('ORÇAMENTO – '+ttlP(P),14,49);
+  doc.text((P.prod?'PEDIDO DE PRODUÇÃO':'ORÇAMENTO')+' – '+ttlP(P),14,49);
   doc.setFont('helvetica','normal');doc.setFontSize(10);
   doc.text('Cliente: '+(P.nome||'—'),14,56);
   doc.text('Data: '+(P.qd?new Date(P.qd):new Date()).toLocaleDateString('pt-BR'),PW-14,56,{align:'right'});
-  doc.setDrawColor(201,162,39);doc.setLineWidth(.6);doc.line(14,59,PW-14,59);
-  let y=66;
+  const eo=P.ent?7:0;
+  if(P.ent){doc.setFont('helvetica','bold');doc.text('Previsão de entrega: '+dBR(P.ent),14,63);doc.setFont('helvetica','normal')}
+  doc.setDrawColor(201,162,39);doc.setLineWidth(.6);doc.line(14,59+eo,PW-14,59+eo);
+  let y=66+eo;
   const hex=c=>{const n=parseInt(c.slice(1),16);return[n>>16,(n>>8)&255,n&255]};
   const ck=h=>{if(y+h>280){doc.addPage();y=18}};
   const T=(p,f,ox,oy)=>{const q=Object.assign({},p);['x','y','w','h','x1','y1','x2','y2','r'].forEach(n=>{if(q[n]!=null)q[n]*=f});['x','x1','x2'].forEach(n=>{if(q[n]!=null)q[n]+=ox});['y','y1','y2'].forEach(n=>{if(q[n]!=null)q[n]+=oy});if(q.pts)q.pts=q.pts.map(a=>[a[0]*f+ox,a[1]*f+oy]);if(q.sz)q.sz=p.sz*f;return q};
@@ -941,7 +942,7 @@ $('pdf').onclick=async()=>{
   doc.setFillColor(13,13,13);doc.rect(14,y-4,PW-28,12,'F');doc.setFillColor(201,162,39);doc.rect(14,y-4,2.5,12,'F');
   doc.setTextColor(232,194,90);doc.setFont('helvetica','bold');doc.setFontSize(14);doc.text('VALOR FINAL',20,y+4);doc.text(R(P.tot),PW-17,y+4,{align:'right'});
   if(S.cfg.obs){doc.setTextColor(100);doc.setFont('helvetica','normal');doc.setFontSize(9);doc.text(S.cfg.obs,PW/2,287,{align:'center'})}
-  const nome='orcamento-portao-'+(($('cli').value||'cliente').trim().toLowerCase().replace(/[^a-z0-9]+/g,'-'))+'.pdf';
+  const nome=(P.prod?'pedido-producao-':'orcamento-portao-')+((P.nome||'cliente').trim().toLowerCase().replace(/[^a-z0-9]+/g,'-'))+'.pdf';
   try{
     const dl=await claude.use('downloads');
     if(!dl){doc.save(nome);msg.textContent='PDF gerado.';return}
@@ -950,7 +951,8 @@ $('pdf').onclick=async()=>{
   }catch(e){
     msg.textContent=(e&&e.code==='declined')?'Download cancelado.':'Não foi possível salvar o PDF aqui.';
   }
-};
+}
+$('pdf').onclick=async()=>{const msg=$('pdfMsg');msg.textContent='';flushAd();const d=calc();return gerarPdf(pedForm(d),msg)};
 
 cfgUI();lista();fillSel();
 
@@ -991,7 +993,7 @@ $('fin').onclick=async()=>{
   if(v.ab)setAb(v.ab);if(v.W){$('W').value=v.W;$('H').value=v.H;if(v.chapa)$('chSel').value=v.chapa;calc()}
   const o=await salvarPedido(true);if(!o)return;const x=await findO(o);if(!x){toast('Não foi possível localizar o pedido salvo.');return}
   try{await updOrc(x.id,{entData:v.entData,prod:'producao'})}catch(err){info('Não foi possível gravar: '+(err.message||'sem permissão'));return}
-  toast('Venda finalizada e enviada para a Produção','ok');novo();document.querySelector('nav button[data-t=prd]').click()};
+  toast('Venda finalizada e enviada para a Produção','ok');novo();document.querySelector('nav button[data-t=prd]').click();vwOrder(Object.assign({},x,{prod:'producao',entData:v.entData}))};
 function abrir(o){
   EDIT_ID=o.id;
   $('cli').value=o.nome;$('cel').value=o.cel;$('cpf').value=o.cpf||'';$('sinal').value=String(o.sinal||0).replace('.',',');$('parc').value=o.parc>1?o.parc:2;QD=o.criado;
@@ -1009,7 +1011,7 @@ const dm=iso=>String(iso).split('-').reverse().slice(0,2).join('/');
 const card=o=>`<div class="oc"><div class="oct"><div class="av">${esc(ini(o.nome))}</div><div class="ocm"><b>${esc(o.nome)}</b><div class="hint" style="margin-top:2px">${esc(o.cel)}${o.cpf?' · CPF '+esc(o.cpf):''}</div></div><div class="ocr"><b class="v">${R(o.tot)}</b>${stB(o)}</div></div>
 <div class="ocd">${itemsTxt(o)}</div>
 <div class="hint">${addrTxt(o)?esc(addrTxt(o))+' · ':''}${fdt(o.criado)}${o.por?' · por '+esc(o.por):''}</div>
-<div class="row"><button class="b" data-a="abrir" data-id="${o.id}">Abrir</button><button class="b" data-a="ver" data-id="${o.id}">Visualizar</button>${o.entregue?`<button class="b" data-a="back" data-id="${o.id}">Voltar para Produção</button>`:''}${o.prod?'':`<button class="b p" data-a="aprovar" data-id="${o.id}">Finalizar venda → Produção</button>`}<button class="b d" data-a="del" data-id="${o.id}">Excluir</button></div></div>`;
+<div class="row"><button class="b" data-a="abrir" data-id="${o.id}">Abrir</button><button class="b${o.prod?' p':''}" data-a="${o.prod?'vo':'ver'}" data-id="${o.id}">${o.prod?'Ver pedido / enviar':'Visualizar'}</button>${o.entregue?`<button class="b" data-a="back" data-id="${o.id}">Voltar para Produção</button>`:''}${o.prod?'':`<button class="b p" data-a="aprovar" data-id="${o.id}">Finalizar venda → Produção</button>`}<button class="b d" data-a="del" data-id="${o.id}">Excluir</button></div></div>`;
 function renderBusca(){
   const nz=t=>String(t||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
   const hay=o=>nz([o.nome,o.cel,o.cpf,o.rua,o.num,o.cid,o.entEnd,o.obs,itensOf(o).map(iname).join(' ')].join(' '))+' '+dig(o.cel)+' '+dig(o.cpf);
@@ -1032,11 +1034,11 @@ const LEG='<div class="leg"><span class="ub u-g">7+ dias</span><span class="ub u
 function renderKan(){
   if($('legP'))$('legP').innerHTML=LEG;if($('legE'))$('legE').innerHTML=LEG;
   $('kan').innerHTML=PR.map(p=>{const L=O.filter(o=>!o.apagado&&!o.entregue&&o.prod&&o.prod!=='pronto').sort((a,b)=>(a.entData||'9')<(b.entData||'9')?-1:(a.entData||'9')>(b.entData||'9')?1:0);
-    return `<div class="col"><h3>${PL[p]} (${L.length})</h3>${L.length?'':'<div class="hint">Nada em produção agora.</div>'}<div class="cgrid">${L.map(o=>`<div class="oc kc ${(urg(o)||{}).c||''}" data-id="${o.id}"><div class="oct"><div class="ocm"><b>${esc(o.nome)}</b></div><b class="v">${R(o.tot)}</b></div><div class="ocd">${itemsTxt(o)}${o.entData?'<br>Entrega: '+o.entData.split('-').reverse().join('/')+' '+(urg(o)||{b:''}).b:''}</div><div class="row" style="margin-top:8px"><button class="b p" data-a="pok" data-id="${o.id}">Produção OK → Entregas</button></div></div>`).join('')}</div></div>`}).join('');
+    return `<div class="col"><h3>${PL[p]} (${L.length})</h3>${L.length?'':'<div class="hint">Nada em produção agora.</div>'}<div class="cgrid">${L.map(o=>`<div class="oc kc ${(urg(o)||{}).c||''}" data-id="${o.id}"><div class="oct"><div class="ocm"><b>${esc(o.nome)}</b></div><b class="v">${R(o.tot)}</b></div><div class="ocd">${itemsTxt(o)}${o.entData?'<br>Entrega: '+o.entData.split('-').reverse().join('/')+' '+(urg(o)||{b:''}).b:''}</div><div class="row" style="margin-top:8px"><button class="b p" data-a="pok" data-id="${o.id}">Produção OK → Entregas</button><button class="b" data-a="vo" data-id="${o.id}">Pedido / enviar ao cliente</button></div></div>`).join('')}</div></div>`}).join('');
 }
 function renderEnt(){
   const hid=$('entHide')&&$('entHide').checked,K=o=>(o.entData||'9')+'|'+(o.criado||''),L=O.filter(o=>!o.apagado&&o.prod==='pronto'&&!(hid&&o.entregue)).sort((a,b)=>K(a)<K(b)?-1:K(a)>K(b)?1:0);
-  $('entl').innerHTML=L.length?L.map(o=>`<div class="ec${o.entregue?' dn':''} ${(urg(o)||{}).c||''}" data-id="${o.id}"><div><b>${esc(o.nome)}</b><div class="hint">${o.entregue?'✔ Entregue · ':''}${esc(o.cel)} · ${md(o)} · ${PL[o.prod]}</div><div class="row" style="margin-top:6px"><button class="b" data-a="vo" data-id="${o.id}">Ver orçamento</button><button class="b" data-a="fin" data-id="${o.id}">Editar entrega</button><button class="b" data-a="back" data-id="${o.id}">Voltar para Produção</button></div></div>
+  $('entl').innerHTML=L.length?L.map(o=>`<div class="ec${o.entregue?' dn':''} ${(urg(o)||{}).c||''}" data-id="${o.id}"><div><b>${esc(o.nome)}</b><div class="hint">${o.entregue?'✔ Entregue · ':''}${esc(o.cel)} · ${md(o)} · ${PL[o.prod]}</div><div class="row" style="margin-top:6px"><button class="b" data-a="vo" data-id="${o.id}">Ver pedido / enviar</button><button class="b" data-a="fin" data-id="${o.id}">Editar entrega</button><button class="b" data-a="back" data-id="${o.id}">Voltar para Produção</button></div></div>
 <div><b>${o.entData?'Entrega: '+o.entData.split('-').reverse().join('/'):'Sem data de entrega'}</b> ${(urg(o)||{b:''}).b}</div><div class="hint" style="font-size:14px">${esc(addrTxt(o)||o.entEnd||'Sem endereço')}</div>
 <label style="margin:0;display:flex;gap:6px;align-items:center;white-space:nowrap"><input type="checkbox" data-f="entregue" style="width:auto"${o.entregue?' checked':''}> Entregue</label></div>`).join(''):'<div class="hint">Nenhum portão pronto para entrega ainda.</div>';
 }
@@ -1072,7 +1074,7 @@ document.addEventListener('click',async e=>{
   try{
     if(a==='abrir')abrir(o);
     else if(a==='ver'){abrir(o);vwOpen()}
-    else if(a==='aprovar')await finalizar(o,false);
+    else if(a==='aprovar'){if(await finalizar(o,false)){await new Promise(r=>setTimeout(r,300));const y=await findO(o);if(y)vwOrder(Object.assign({},y,{prod:y.prod||'producao'}))}}
     else if(a==='fin')await finalizar(o,true);
     else if(a==='pok')await updOrc(o.id,{prod:'pronto'});
     else if(a==='back')await updOrc(o.id,{prod:'producao',entregue:false});
@@ -1163,7 +1165,7 @@ function allItems(d){return ITENS.concat((d.c||tipo==='outro')&&(d.area>0||d.ov>
 function pedForm(d){const its=allItems(d),adicV=ADIC.reduce((a,i)=>a+i.v,0),tot=its.reduce((a,i)=>a+i.vc,0)+adicV,sn=Math.min(num2($('sinal').value),tot);
   return{nome:$('cli').value.trim(),qd:QD,itens:its,adics:ADIC.slice(),adicV,obs:$('obs').value.trim(),tot,sn,rs:tot-sn,np:pag==='pa'?(+$('parc').value||2):1,pag}}
 function pedOrd(o){const its=itensOf(o),ads=adsOf(o),adicV=ads.reduce((a,i)=>a+(+i.v||0),0),tot=o.itens?its.reduce((a,i)=>a+i.vc,0)+adicV:o.vc,sn=Math.min(+o.sinal||0,tot);
-  return{nome:o.nome,qd:o.criado,itens:its,adics:ads,adicV,obs:o.obs||'',tot,sn,rs:tot-sn,np:o.parc||1,pag:o.pag||'av'}}
+  return{nome:o.nome,qd:o.criado,itens:its,adics:ads,adicV,obs:o.obs||'',tot,sn,rs:tot-sn,np:o.parc||1,pag:o.pag||'av',prod:!!o.prod,ent:o.entData||''}}
 function itemsTxt(o){const t=x=>esc(String(x).replace(/\s*\n\s*/g,'; ').slice(0,90));
   return (itensOf(o).map(i=>esc(iname(i))+(i.W>0&&i.H>0?' · '+M(i.W)+' × '+M(i.H)+' m':'')).join('<br>')+adsOf(o).map(a=>'<br>+ '+t(a.d)+(a.v?' · '+R(a.v):'')).join('')+(o.obs?'<br>Obs.: '+t(o.obs):'')).replace(/^<br>/,'')}
 function renderCart(){$('cart').innerHTML=ITENS.length?'<div class="lbl">Itens já no pedido</div>'+ITENS.map((i,n)=>`<div class="ci"><span><b>${n+1}.</b> ${esc(iname(i))}<small>${esc(idesc(i))}</small></span><b>${R(i.vc)}</b><button class="b d sm" data-ci="${n}" aria-label="Remover item">✕</button></div>`).join(''):''}
@@ -1194,15 +1196,16 @@ function sheetHTML(P){
 
    +P.adics.map(a=>`<tr><td>+</td><td><b>${esc(a.d)}</b></td><td>${a.v?R(a.v):'—'}</td></tr>`).join('');
   return `<div class="hd"><img src="${logo()}" alt=""><div><b>${esc(S.cfg.nome||BRAND)}</b><span>${cont}</span></div></div>
-<div class="bd"><h3>ORÇAMENTO – ${esc(ttlP(P))}</h3>
-<div class="meta"><span>Cliente: <b>${esc(P.nome||'—')}</b></span><span>Data: ${dt}</span></div>
+<div class="bd"><h3>${P.prod?'PEDIDO DE PRODUÇÃO':'ORÇAMENTO'} – ${esc(ttlP(P))}</h3>
+<div class="meta"><span>Cliente: <b>${esc(P.nome||'—')}</b></span>${P.ent?`<span>Previsão de entrega: <b>${dBR(P.ent)}</b></span>`:''}<span>Data: ${dt}</span></div>
 ${draws}
 <table><tr><th>Item</th><th>Descrição</th><th>Valor</th></tr>${rows}</table>
 ${P.obs?`<div class="ob"><h4>Observações</h4><div style="white-space:pre-line">${esc(P.obs)}</div></div>`:''}
 <div class="pg"><div><span>Sinal (entrada)</span><b>${R(P.sn)}</b></div><div><span>Restante a pagar</span><b>${R(P.rs)}</b></div><div><span>Forma de pagamento</span><b>${pagTxt(P)}</b></div></div>
 <div class="fin"><span>VALOR FINAL</span><span>${R(P.tot)}</span></div></div>
 ${S.cfg.obs?`<div class="ft">${esc(S.cfg.obs)}</div>`:''}`}
-function vwOpen(){flushAd();const d=calc();
+let VWO=null;const vwTit=t=>{const e=document.querySelector('#vw .bar .t');if(e)e.textContent=t};
+function vwOpen(){VWO=null;vwTit('Visualização do orçamento');flushAd();const d=calc();
   if(!allItems(d).length&&!ADIC.length){info('Adicione ao menos um item ao pedido para visualizar o orçamento.');return}
   $('vwSheet').innerHTML=sheetHTML(pedForm(d));$('vwPdf').style.display='';$('vwWpp').style.display='';$('vwMsg').textContent='';$('vw').classList.add('on');$('vw').scrollTop=0}
 function vwClose(){$('vw').classList.remove('on')}
@@ -1262,8 +1265,9 @@ function finalizarEdit(o,edit=true){return new Promise(res=>{
   document.body.appendChild(ov);g('fD').focus();
 })}
 function vwOrder(o){
+  VWO=o;vwTit(o.prod?'Pedido de produção':'Visualização do orçamento');
   $('vwSheet').innerHTML=sheetHTML(pedOrd(o));
-  $('vwPdf').style.display='none';$('vwWpp').style.display='none';$('vwMsg').textContent='';$('vw').classList.add('on');$('vw').scrollTop=0}
+  $('vwPdf').style.display='';$('vwWpp').style.display='';$('vwMsg').textContent='';$('vw').classList.add('on');$('vw').scrollTop=0}
 $('topNew').onclick=$('clNew').onclick=()=>{novo();document.querySelector('nav button[data-t=orc]').click()};
 $('gq').addEventListener('input',()=>{const v=$('gq').value;$('q').value=v;$('q2').value=v;const on=document.querySelector('nav button.on'),t=on&&on.dataset.t;
   const hasC=v&&$('res2')&&(renderBusca(),!/Nenhum pedido/.test($('res2').textContent)),hasO=!/Nenhum orçamento/.test($('res').textContent);
@@ -1295,8 +1299,18 @@ const wppGo=async()=>{
   const t='Olá, '+(P.nome||'tudo bem')+'! Segue o orçamento da '+(S.cfg.nome||BRAND)+'. Valor total: '+R2(P.tot||d.tot)+'. Qualquer dúvida estamos à disposição.';
   const a=document.createElement('a');a.href='https://wa.me/'+n+'?text='+encodeURIComponent(t);a.target='_blank';a.rel='noopener';document.body.appendChild(a);a.click();a.remove();
   msg.textContent='PDF salvo. No WhatsApp que abriu, anexe o PDF (clipe → Documento) e envie.';toast('PDF salvo. Anexe no WhatsApp e envie.','ok')};
-$('wpp').onclick=wppGo;$('vwWpp').onclick=async()=>{await wppGo();$('vwMsg').textContent=$('pdfMsg').textContent};
-$('vwPdf').onclick=async()=>{await $('pdf').onclick();$('vwMsg').textContent=$('pdfMsg').textContent};
+/* Pedido de produção: PDF + WhatsApp do pedido já fechado (sem endereço do cliente) */
+const wppOrd=async o=>{
+  const msg=$('vwMsg');let n=String(o.cel||'').replace(/\D/g,'');
+  if(n.length<10){msg.textContent='Este pedido está sem o celular do cliente. Abra o pedido e informe o celular.';toast('Pedido sem celular do cliente.');return}
+  if(n.length<=11)n='55'+n;
+  const P=pedOrd(o);await gerarPdf(P,msg);
+  const R2=v=>v.toLocaleString('pt-BR',{style:'currency',currency:'BRL'});
+  const t='Olá, '+(P.nome||'tudo bem')+'! Seu pedido na '+(S.cfg.nome||BRAND)+(P.prod?' foi confirmado e já está em produção.':' segue abaixo.')+' Valor total: '+R2(P.tot)+(P.sn>0?' · Sinal: '+R2(P.sn)+' · Restante: '+R2(P.rs):'')+(P.ent?'. Previsão de entrega: '+dBR(P.ent):'')+'. Segue o pedido em PDF. Qualquer dúvida estamos à disposição.';
+  const a=document.createElement('a');a.href='https://wa.me/'+n+'?text='+encodeURIComponent(t);a.target='_blank';a.rel='noopener';document.body.appendChild(a);a.click();a.remove();
+  msg.textContent='PDF salvo. No WhatsApp que abriu, anexe o PDF (clipe → Documento) e envie.';toast('PDF salvo. Anexe no WhatsApp e envie.','ok')};
+$('wpp').onclick=wppGo;$('vwWpp').onclick=async()=>{if(VWO)return wppOrd(VWO);await wppGo();$('vwMsg').textContent=$('pdfMsg').textContent};
+$('vwPdf').onclick=async()=>{if(VWO)return gerarPdf(pedOrd(VWO),$('vwMsg'));await $('pdf').onclick();$('vwMsg').textContent=$('pdfMsg').textContent};
 document.addEventListener('keydown',e=>{
   if(e.altKey&&e.code==='KeyV'&&!document.body.classList.contains('locked')){e.preventDefault();$('vw').classList.contains('on')?vwClose():vwOpen()}
   else if(e.key==='Escape')vwClose()});

@@ -1,8 +1,8 @@
 {
-  "version": 7,
+  "version": 8,
   "file": "app.html",
-  "sha256": "97c153a550904b7c712b9c0be2026dac2231b6fcb97a5819970925a2663da058",
+  "sha256": "639f6b4dab38fa0080946215b944e04f10761d7565d185631d8b4e799e8ed9ef",
   "minExe": "1.0.2",
-  "nota": "Valor do portão por m² arredonda sempre para a centena de cima",
-  "em": "2026-12-16T12:41:47Z"
+  "nota": "Pedido de produção: PDF e WhatsApp para o cliente depois de fechar a venda",
+  "em": "2026-12-17T11:45:16Z"
 }
