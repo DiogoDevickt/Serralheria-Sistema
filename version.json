@@ -1,8 +1,8 @@
 {
-  "version": 8,
+  "version": 9,
   "file": "app.html",
-  "sha256": "639f6b4dab38fa0080946215b944e04f10761d7565d185631d8b4e799e8ed9ef",
+  "sha256": "90ea849d4dda9026b643beb8c9204b0ecc263948058412b10e9cc1d6ce53540d",
   "minExe": "1.0.2",
-  "nota": "Pedido de produção: PDF e WhatsApp para o cliente depois de fechar a venda",
-  "em": "2026-12-17T11:45:16Z"
+  "nota": "PDFs salvos só com o nome do cliente",
+  "em": "2026-12-17T11:54:37Z"
 }

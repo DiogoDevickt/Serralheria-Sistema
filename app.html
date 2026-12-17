@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Orçamento de Portão – Serralheria</title>
-<meta name="srd-version" content="8">
+<meta name="srd-version" content="9">
 <meta name="claude:search" content="Sistema de orçamentos para serralheria, com painel de resumo, menu lateral e pedido em etapas. Monta orçamentos com vários itens (portões, grades, janelas, lixeira), adicionais com valor, observações, sinal e parcelas; desenha o modelo do portão, mostra o orçamento em tela cheia, gera PDF e controla produção e entregas. Parecido com um app de orçamento ou CRM de serralheria.">
 <script src="vendor/jspdf.umd.min.js"></script>
 <script src="desk-shim.js"></script>
@@ -942,7 +942,7 @@ async function gerarPdf(P,msg){
   doc.setFillColor(13,13,13);doc.rect(14,y-4,PW-28,12,'F');doc.setFillColor(201,162,39);doc.rect(14,y-4,2.5,12,'F');
   doc.setTextColor(232,194,90);doc.setFont('helvetica','bold');doc.setFontSize(14);doc.text('VALOR FINAL',20,y+4);doc.text(R(P.tot),PW-17,y+4,{align:'right'});
   if(S.cfg.obs){doc.setTextColor(100);doc.setFont('helvetica','normal');doc.setFontSize(9);doc.text(S.cfg.obs,PW/2,287,{align:'center'})}
-  const nome=(P.prod?'pedido-producao-':'orcamento-portao-')+((P.nome||'cliente').trim().toLowerCase().replace(/[^a-z0-9]+/g,'-'))+'.pdf';
+  const nome=((P.nome||'Cliente').replace(/[\\/:*?"<>|]+/g,' ').replace(/\s+/g,' ').trim()||'Cliente')+'.pdf'; /* só o nome do cliente */
   try{
     const dl=await claude.use('downloads');
     if(!dl){doc.save(nome);msg.textContent='PDF gerado.';return}
